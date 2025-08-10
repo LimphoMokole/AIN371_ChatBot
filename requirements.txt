@@ -3,3 +3,6 @@ langchain-ollama
 langchain-chroma
 pandas
 langchain_community
+
+#There are a few more but this is the main ones i needed to install 
+#will need to see what is needed on a fresh install
