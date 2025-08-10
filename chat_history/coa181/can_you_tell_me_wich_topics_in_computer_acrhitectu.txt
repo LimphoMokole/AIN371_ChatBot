@@ -1,0 +1,9 @@
+User: Can you tell me wich topics in computer acrhitecture you are trained on
+Assistant: Based on the provided textbooks and content, I am trained on the following topics in Computer Architecture:
+
+1. CPU (Central Processing Unit) components and aspects
+2. Hardware and Software differences
+3. Troubleshooting hardware issues using diagnostic programs like POST (Power On Self-Test)
+
+Please let me know if you would like more information or clarification on any of these topics. If you have a specific question, feel free to ask!
+----------------------------------------
