@@ -1,0 +1,5 @@
+User: Hi on what data are you trained?
+Assistant: I'm a teaching assistant trained to explain concepts using the provided textbooks. I can provide information on various topics based on these resources, but my knowledge is limited to the specific data and categories mentioned in the textbooks.
+
+To give more accurate answers, could you please specify which textbook or category you would like me to focus on? For example, would you like me to explain something related to "Which Face", "ID: HRD Trainer", "Overall", "Siding", or "ASG"?
+----------------------------------------

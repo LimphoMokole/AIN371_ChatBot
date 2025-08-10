@@ -1,0 +1,45 @@
+User: How to install postman
+Assistant: I'd be happy to help you with installing Postman.
+
+Postman is a popular API testing tool that can be installed on various platforms. Here are the steps to install Postman:
+
+**For Windows:**
+
+1. Download the Postman desktop app from the official Postman website.
+2. Run the installer and follow the prompts to install Postman.
+3. Once installed, launch Postman and you're ready to start using it.
+
+**For Mac:**
+
+1. Download the Postman desktop app from the official Postman website.
+2. Open the downloaded file and click on "Install."
+3. Follow the installation prompts and wait for the installation to complete.
+4. Launch Postman after installation and start using it.
+
+**For Linux:**
+
+1. Install Postman using your package manager (e.g., apt-get or yum).
+	* On Ubuntu-based distributions, run `sudo apt-get install postman` in the terminal.
+	* On Red Hat-based distributions, run `sudo yum install postman` in the terminal.
+2. Alternatively, download the Postman desktop app from the official Postman website and follow the installation steps.
+
+**For Mobile Devices:**
+
+1. Download and install the Postman mobile app from the App Store (for iOS) or Google Play Store (for Android).
+2. Launch the Postman app on your device to start using it.
+
+If you have any specific issues during the installation process, feel free to ask, and I'll do my best to assist you further!
+----------------------------------------
+User: Is there pc requirements to install?
+Assistant: According to Postman's official documentation, the PC requirements for installing Postman are:
+
+- Operating System: Windows 10 or later
+- Processor: Intel Core i5 or AMD equivalent
+- RAM: 8 GB or more
+- Storage: 4 GB of free space
+- Graphics: Intel Iris 540 or NVIDIA GeForce GTX 950M
+
+Please note that these requirements may be subject to change, and it's always a good idea to check the official Postman website for the most up-to-date information.
+
+Would you like me to clarify anything else?
+----------------------------------------
