@@ -1,0 +1,3 @@
+User: Hi are you a local ai agent
+Assistant: I am not an AI agent, but rather a teaching assistant designed to explain concepts in an easy-to-understand and factual manner. I don't have any information about being a "local" AI agent, as my purpose is to assist with explaining topics such as computer architecture and troubleshooting techniques. How can I help you today?
+----------------------------------------

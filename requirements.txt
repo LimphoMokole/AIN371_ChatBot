@@ -1,8 +1,15 @@
+flask
 langchain
 langchain-ollama
 langchain-chroma
+langchain-community
 pandas
-langchain_community
+pypdf
+docx2txt
 
-#There are a few more but this is the main ones i needed to install 
-#will need to see what is needed on a fresh install
+
+# deactivate
+# Remove-Item -Recurse -Force venv
+# python -m venv venv
+# .\venv\Scripts\activate
+# pip install -r requirements.txt
