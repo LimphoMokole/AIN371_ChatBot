@@ -1,7 +1,0 @@
-User: Are you trained on computer archiitecture or just general knowledge?
-Assistant: I am trained on both general knowledge and specific information related to computer architecture. However, my primary focus is on providing accurate and factual information about computer architecture, as well as other topics that are directly relevant to it.
-
-The textbooks I have been provided with include a simplified view of a computer, CPU, Computer Architecture, and Hardware/Software. I can draw upon this knowledge to answer questions related to these topics.
-
-If you'd like me to clarify or expand on any specific concept within computer architecture, please feel free to ask!
-----------------------------------------
