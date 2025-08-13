@@ -3,6 +3,46 @@ document.addEventListener('DOMContentLoaded', () => {
     const sendButton = document.querySelector('.send-btn');
     const chatWindow = document.querySelector('.chat-window');
 
+    // Theme functionality
+    const themeToggleBtn = document.querySelector('.theme-toggle-btn');
+    const themeDropdown = document.querySelector('.theme-dropdown');
+    const lightModeBtn = document.querySelector('.light-mode-btn');
+    const darkModeBtn = document.querySelector('.dark-mode-btn');
+    const body = document.body;
+
+    // Scroll-to-bottom button
+    const scrollToBottomBtn = document.querySelector('.scroll-to-bottom-btn');
+
+    // Load saved theme from localStorage
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+        body.classList.add('dark-mode');
+    }
+
+    // Toggle dropdown visibility
+    themeToggleBtn.addEventListener('click', () => {
+        themeDropdown.classList.toggle('active');
+    });
+
+    // Close dropdown if user clicks outside of it
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.theme-selection')) {
+            themeDropdown.classList.remove('active');
+        }
+    });
+
+    // Switch to Light Mode
+    lightModeBtn.addEventListener('click', () => {
+        body.classList.remove('dark-mode');
+        localStorage.setItem('theme', 'light');
+    });
+
+    // Switch to Dark Mode
+    darkModeBtn.addEventListener('click', () => {
+        body.classList.add('dark-mode');
+        localStorage.setItem('theme', 'dark');
+    });
+
     // Function to add a new chat bubble
     function addChatBubble(message, isUser = true) {
         const bubbleContainer = document.createElement('div');
@@ -35,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
             bubbleContainer.appendChild(bubbleText);
             bubbleContainer.appendChild(controls);
 
-            // Add event listeners for the new controls
+            // Add event listeners for copy text
             copyBtn.addEventListener('click', () => {
                 navigator.clipboard.writeText(message);
                 alert('Text copied!');
@@ -51,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const message = chatInput.value.trim();
         if (message) {
             addChatBubble(message, true); // Add user query bubble
-            chatInput.value = ''; // Clear input field
+            chatInput.value = '';
 
             // Simulate an LLM response after a short delay
             setTimeout(() => {
@@ -65,5 +105,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Enter') {
             sendButton.click();
         }
+    });
+
+    // Scroll-to-bottom button logic
+    chatWindow.addEventListener('scroll', () => {
+        const atBottom = chatWindow.scrollHeight - chatWindow.scrollTop <= chatWindow.clientHeight + 100;
+        if (!atBottom) {
+            scrollToBottomBtn.classList.add('visible');
+        } else {
+            scrollToBottomBtn.classList.remove('visible');
+        }
+    });
+
+    scrollToBottomBtn.addEventListener('click', () => {
+        chatWindow.scrollTo({
+            top: chatWindow.scrollHeight,
+            behavior: 'smooth'
+        });
     });
 });
