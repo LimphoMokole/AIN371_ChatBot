@@ -2,6 +2,8 @@ body {
     font-family: sans-serif;
     margin: 0;
     background-color: #f0f2f5;
+    height: 100vh;
+    overflow: hidden;
 }
 
 .container {
@@ -10,15 +12,18 @@ body {
 }
 
 .sidebar-chat {
-    width: 250px;
+    width: 250px; 
+    flex-shrink: 0; 
     background-color: #fff;
     border-right: 1px solid #ddd;
+    overflow-y: auto;
 }
 
 .chat-main {
-    flex-grow: 1;
+    flex: 1; 
     display: flex;
     flex-direction: column;
+    overflow: hidden; 
 }
 
 .chat-header .logo img {
@@ -40,9 +45,9 @@ body {
 }
 
 .chat-window {
-    flex-grow: 1;
+    flex: 1; 
     padding: 20px;
-    overflow-y: auto;
+    overflow-y: auto; /* scroll if messages overflow */
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -85,11 +90,11 @@ body {
 /* --- User Query Bubble --- */
 .query-bubble-container {
     display: flex;
-    justify-content: flex-end; /* This aligns the bubble to the right */
+    justify-content: flex-end; 
 }
 
 .query-bubble {
-    background-color: #007bff; /*color for user query */
+    background-color: #007bff; 
     color: #fff;
     border-radius: 20px;
     padding: 15px;
