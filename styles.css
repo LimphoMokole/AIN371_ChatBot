@@ -1,3 +1,9 @@
+body {
+    font-family: sans-serif;
+    margin: 0;
+    background-color: #f0f2f5;
+}
+
 .container {
     display: flex;
     height: 100vh;
@@ -5,7 +11,8 @@
 
 .sidebar-chat {
     width: 250px;
-    background-color: #f0f0f0;
+    background-color: #fff;
+    border-right: 1px solid #ddd;
 }
 
 .chat-main {
@@ -14,13 +21,101 @@
     flex-direction: column;
 }
 
+.chat-header {
+    padding: 15px;
+    border-bottom: 1px solid #ddd;
+    background-color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chat-header .logo {
+    font-weight: bold;
+}
+
 .chat-window {
     flex-grow: 1;
+    padding: 20px;
     overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* --- LLM Response Bubble --- */
+.llm-response-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.chat-bubble-responses {
+    background-color: #fff;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    padding: 15px;
+    max-width: 70%;
+    word-wrap: break-word;
+}
+
+.response-controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 5px;
+}
+
+.response-controls button {
+    background: #e9e9eb;
+    border: none;
+    border-radius: 50%;
+    padding: 8px;
+    cursor: pointer;
+    font-size: 1em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* --- User Query Bubble --- */
+.query-bubble-container {
+    display: flex;
+    justify-content: flex-end; /* This aligns the bubble to the right */
+}
+
+.query-bubble {
+    background-color: #007bff; /* Example color for user query */
+    color: #fff;
+    border-radius: 20px;
+    padding: 15px;
+    max-width: 70%;
+    word-wrap: break-word;
 }
 
 .chat-input-area {
     display: flex;
     align-items: center;
+    padding: 10px 20px;
+    background-color: #fff;
+    border-top: 1px solid #ddd;
+}
+
+.chat-input {
+    flex-grow: 1;
+    border: none;
     padding: 10px;
+    border-radius: 20px;
+    background-color: #f0f2f5;
+}
+
+.chat-input:focus {
+    outline: none;
+}
+
+.chat-input-area button {
+    background: none;
+    border: none;
+    font-size: 1.5em;
+    margin-left: 10px;
+    cursor: pointer;
 }
