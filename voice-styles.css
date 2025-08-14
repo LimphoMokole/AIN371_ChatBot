@@ -1,0 +1,143 @@
+/* Voice Recognition Styles */
+.voice-status {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.voice-status.hidden {
+    display: none;
+}
+
+.voice-indicator {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+}
+
+.voice-wave {
+    width: 3px;
+    height: 20px;
+    background: #007bff;
+    border-radius: 3px;
+    animation: wave 1.2s ease-in-out infinite;
+}
+
+.voice-wave:nth-child(2) {
+    animation-delay: 0.1s;
+}
+
+.voice-wave:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+@keyframes wave {
+    0%, 40%, 100% {
+        transform: scaleY(0.4);
+    }
+    20% {
+        transform: scaleY(1);
+    }
+}
+
+.voice-cancel-btn {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.voice-settings {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    z-index: 1001;
+}
+
+.voice-settings.hidden {
+    display: none;
+}
+
+.voice-settings label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.voice-settings select {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+.voice-settings button {
+    padding: 8px 16px;
+    background: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.voice-settings button:hover {
+    background: #0056b3;
+}
+
+/* Mic button active state */
+.mic-icon.listening {
+    background: #ff4444;
+    color: white;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(255, 68, 68, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 68, 68, 0);
+    }
+}
+
+/* Dark mode styles for voice features */
+body.dark-mode .voice-status {
+    background: rgba(255, 255, 255, 0.9);
+    color: black;
+}
+
+body.dark-mode .voice-settings {
+    background: #2c2c2c;
+    color: white;
+}
+
+body.dark-mode .voice-settings select {
+    background: #333;
+    color: white;
+    border-color: #555;
+}
+
+body.dark-mode .voice-cancel-btn {
+    color: black;
+}
