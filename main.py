@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify
+from flask_cors import CORS
 from langchain_ollama.llms import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
 from langchain.chains import LLMChain
@@ -9,6 +10,7 @@ import re
 import os
 
 app = Flask(__name__)
+CORS(app)
 
 # ====== Config ======
 CHAT_HISTORY_ROOT = "chat_history"

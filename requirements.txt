@@ -6,6 +6,7 @@ langchain-community
 pandas
 pypdf
 docx2txt
+flask-cors
 
 
 # deactivate
