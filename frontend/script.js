@@ -2,6 +2,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatInput = document.querySelector('.chat-input');
     const sendButton = document.querySelector('.send-btn');
     const chatWindow = document.querySelector('.chat-window');
+    const API_URL = 'http://127.0.0.1:5000/chat';
+    const USER_ID = 'test_user';
+    let SESSION_ID = 'test_session'; // This could be dynamic
 
     // Theme functionality
     const themeToggleBtn = document.querySelector('.theme-toggle-btn');
@@ -87,18 +90,43 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Event listener for the send button
-    sendButton.addEventListener('click', () => {
-        const message = chatInput.value.trim();
-        if (message) {
-            addChatBubble(message, true); // Add user query bubble
-            chatInput.value = '';
+    sendButton.addEventListener('click', () => {sendMessage();
 
-            // Simulate an LLM response after a short delay
-            setTimeout(() => {
-                addChatBubble("This is a simulated response to your query: '" + message + "'.", false);
-            }, 1000);
-        }
-    });
+    async function sendMessage() {
+        const message = chatInput.value.trim();
+            if (message) {
+                addChatBubble(message, true);
+                chatInput.value = '';
+
+                try {
+                    // Make a POST request to the Flask API
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                        user_id: USER_ID,
+                        session_id: SESSION_ID,
+                        question: message
+                        }),
+                        });
+
+                        const data = await response.json();
+                        
+                        // Add the LLM's response to the chat window
+                        if (response.ok) {
+                            addChatBubble(data.response, false);
+                        } else {
+                            addChatBubble('Error: ' + data.error, false);
+                        }
+                    } catch (error) {
+                        console.error('API call failed:', error);
+                        addChatBubble('Sorry, something went wrong. Please try again.', false);
+                    }
+                }
+            }
+        });
 
     // Allow sending with the Enter key
     chatInput.addEventListener('keypress', (e) => {
