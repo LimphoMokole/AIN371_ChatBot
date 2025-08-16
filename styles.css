@@ -78,7 +78,7 @@ body {
     -webkit-box-orient: unset;
     overflow: visible;
     text-overflow: clip;
-    word-break: normal;
+    word-break: break-all;
     white-space: normal;
     max-width: none;
     z-index: 10;
