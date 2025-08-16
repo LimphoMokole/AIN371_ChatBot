@@ -20,28 +20,34 @@
                 <button id="start-new-chat-btn">+</button>
             </h3>
             <ul id="chat-list">
-                <li class="session-entry" data-chat-id="1">
-                    <span class="chat-name">Chat 1</span>
-                    <div class="chat-options">
-                        <button class="chat-menu-btn">⋮</button>
-                        <ul class="chat-menu-dropdown">
-                            <li class="rename-chat">Rename</li>
-                            <li class="delete-chat">Delete Chat</li>
-                        </ul>
-                    </div>
-                </li>
-                <li class="session-entry" data-chat-id="2">
-                    <span class="chat-name">Chat 2</span>
-                    <div class="chat-options">
-                        <button class="chat-menu-btn">⋮</button>
-                        <ul class="chat-menu-dropdown">
-                            <li class="rename-chat">Rename</li>
-                            <li class="delete-chat">Delete Chat</li>
-                        </ul>
-                    </div>
-                </li>
-                <!-- Add more chats dynamically -->
-            </ul>
+            <li class="session-entry" data-chat-id="1">
+                <!-- Add data-fullname with the complete text -->
+                <span class="chat-name" title="This is a much longer Chat 1 name that will truncate but show fully on hover">
+                    This is a much longer Chat 1 name that will truncate but show fully on hover
+                </span>
+                <div class="chat-options">
+                    <button class="chat-menu-btn">⋮</button>
+                    <ul class="chat-menu-dropdown">
+                        <li class="rename-chat">Rename</li>
+                        <li class="delete-chat">Delete Chat</li>
+                    </ul>
+                </div>
+            </li>
+
+            <li class="session-entry" data-chat-id="2">
+                <span class="chat-name" data-fullname="Another very long Chat 2 name to test tooltip behavior">
+                    Another very long Chat 2 name to test tooltip behavior
+                </span>
+                <div class="chat-options">
+                    <button class="chat-menu-btn">⋮</button>
+                    <ul class="chat-menu-dropdown">
+                        <li class="rename-chat">Rename</li>
+                        <li class="delete-chat">Delete Chat</li>
+                    </ul>
+                </div>
+            </li>
+        </ul>
+
         </aside>
         <main class="chat-main">
             <header class="chat-header">
