@@ -8,6 +8,8 @@ from vector import retriever
 from collections import defaultdict
 import re
 import os
+import json
+import uuid
 
 app = Flask(__name__)
 CORS(app)
@@ -18,17 +20,33 @@ os.makedirs(CHAT_HISTORY_ROOT, exist_ok=True)  # Ensure base folder exists
 
 # ====== Helper functions ======
 def sanitize_filename(text, max_length=50):
-    """Clean text so it can be safely used as a filename."""
     text = text.lower()
     text = re.sub(r'[^a-z0-9\s-]', '', text)
     text = re.sub(r'\s+', '_', text.strip())
     return text[:max_length].rstrip('_') or "chat"
 
-def get_filename_from_prompt(user_id, prompt, max_length=50):
-    """Generate unique chat filename inside the user's history folder."""
+def get_user_folder(user_id):
     user_folder = os.path.join(CHAT_HISTORY_ROOT, sanitize_filename(user_id))
     os.makedirs(user_folder, exist_ok=True)
+    return user_folder
 
+def get_meta_file(user_id):
+    return os.path.join(get_user_folder(user_id), "sessions.json")
+
+def load_sessions(user_id):
+    meta_file = get_meta_file(user_id)
+    if os.path.exists(meta_file):
+        with open(meta_file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"sessions": []}
+
+def save_sessions(user_id, data):
+    meta_file = get_meta_file(user_id)
+    with open(meta_file, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+def get_new_chat_filename(user_id, prompt, max_length=50):
+    user_folder = get_user_folder(user_id)
     filename = sanitize_filename(prompt, max_length)
     base_path = os.path.join(user_folder, filename)
     counter = 1
@@ -39,20 +57,16 @@ def get_filename_from_prompt(user_id, prompt, max_length=50):
     return base_path + ".txt"
 
 def save_chat_turn(user_question, assistant_response, filename):
-    """Append a chat turn to the file."""
     with open(filename, "a", encoding="utf-8") as f:
         f.write(f"User: {user_question}\n")
         f.write(f"Assistant: {assistant_response}\n")
         f.write("-" * 40 + "\n")
 
 def load_chat_to_memory(filename, memory):
-    """Reads a saved chat file and loads it into ConversationBufferMemory."""
     if not os.path.exists(filename):
         return
     with open(filename, "r", encoding="utf-8") as f:
         content = f.read().strip()
-
-    # Each turn is separated by lines of ----
     turns = content.split("-" * 40)
     for turn in turns:
         turn = turn.strip()
@@ -61,10 +75,8 @@ def load_chat_to_memory(filename, memory):
         user_match = re.search(r"User:\s*(.*)", turn)
         assistant_match = re.search(r"Assistant:\s*(.*)", turn)
         if user_match and assistant_match:
-            user_msg = user_match.group(1).strip()
-            assistant_msg = assistant_match.group(1).strip()
-            memory.chat_memory.add_user_message(user_msg)
-            memory.chat_memory.add_ai_message(assistant_msg)
+            memory.chat_memory.add_user_message(user_match.group(1).strip())
+            memory.chat_memory.add_ai_message(assistant_match.group(1).strip())
 
 # ====== LangChain setup ======
 model = OllamaLLM(model="llama3.2")
@@ -83,54 +95,56 @@ Assistant:
 
 prompt = ChatPromptTemplate.from_template(template)
 
-# One memory object per user+session
 user_memories = defaultdict(lambda: ConversationBufferMemory(
     memory_key="history",
     input_key="question",
     return_messages=True
 ))
 
-# Store chat filenames per session
 chat_files = {}
 
-# ====== API Endpoint ======
+# ====== API Endpoints ======
 @app.route("/chat", methods=["POST"])
 def chat():
     data = request.get_json()
-    user_id = data.get("user_id", "default_user")  # NEW parameter for user
-    session_id = data.get("session_id", "default_session")
+    user_id = data.get("user_id", "default_user")
+    session_id = data.get("session_id")
     question = data.get("question", "")
 
     if not question.strip():
         return jsonify({"error": "Question cannot be empty"}), 400
 
-    # Unique session key based on both user and session
-    session_key = f"{user_id}_{session_id}"
+    user_folder = get_user_folder(user_id)
+    sessions = load_sessions(user_id)
 
-    # Create filename if first message in session
-    if session_key not in chat_files:
-        chat_path = get_filename_from_prompt(user_id, question)
-        chat_files[session_key] = chat_path
+    if not session_id:
+        session_id = str(uuid.uuid4())
+        chat_path = get_new_chat_filename(user_id, question)
+        chat_files[session_id] = chat_path
+        sessions["sessions"].append({
+            "session_id": session_id,
+            "filename": os.path.basename(chat_path)
+        })
+        save_sessions(user_id, sessions)
     else:
-        chat_path = chat_files[session_key]
+        session = next((s for s in sessions["sessions"] if s["session_id"] == session_id), None)
+        if not session:
+            return jsonify({"error": "Invalid session_id"}), 404
+        chat_path = os.path.join(user_folder, session["filename"])
+        chat_files[session_id] = chat_path
 
-    # If memory is empty but file exists, load it
-    memory = user_memories[session_key]
+    memory = user_memories[session_id]
     if len(memory.chat_memory.messages) == 0 and os.path.exists(chat_path):
         load_chat_to_memory(chat_path, memory)
 
-    # Build LLM chain
     chain = LLMChain(llm=model, prompt=prompt, memory=memory)
 
-    # Retrieve relevant docs
     docs = retriever.invoke(question)
     textbooks = "\n\n".join([doc.page_content for doc in docs])
 
-    # Get response from the chain
     result = chain.invoke({"textbooks": textbooks, "question": question})
     response_text = result["text"]
 
-    # Save conversation turn to file
     save_chat_turn(question, response_text, chat_path)
 
     return jsonify({
@@ -142,15 +156,133 @@ def chat():
 @app.route("/list_sessions", methods=["GET"])
 def list_sessions():
     user_id = request.args.get("user_id", "default_user")
-    user_folder = os.path.join(CHAT_HISTORY_ROOT, sanitize_filename(user_id))
-    if not os.path.exists(user_folder):
-        return jsonify({"sessions": []})  # No chats for user
+    sessions = load_sessions(user_id)
+    return jsonify(sessions)
 
-    files = [f for f in os.listdir(user_folder) if f.endswith(".txt")]
-    # Remove .txt extension to get session names (based on filenames)
-    sessions = [os.path.splitext(f)[0] for f in files]
-    return jsonify({"sessions": sessions})
+@app.route("/rename_chat", methods=["POST"])
+def rename_chat():
+    data = request.get_json()
+    user_id = data.get("user_id")
+    session_id = data.get("session_id")
+    new_name = data.get("new_name")
 
-# ====== Run Flask without auto-reloader to avoid WinError 10038 ======
+    if not all([user_id, session_id, new_name]):
+        return jsonify({"error": "user_id, session_id, and new_name are required"}), 400
+
+    user_folder = get_user_folder(user_id)
+    sessions = load_sessions(user_id)
+
+    session = next((s for s in sessions["sessions"] if s["session_id"] == session_id), None)
+    if not session:
+        return jsonify({"error": "Session not found"}), 404
+
+    old_path = os.path.join(user_folder, session["filename"])
+    new_filename = sanitize_filename(new_name) + ".txt"
+    new_path = os.path.join(user_folder, new_filename)
+
+    if os.path.exists(new_path):
+        return jsonify({"error": "A chat with that name already exists"}), 400
+
+    os.rename(old_path, new_path)
+
+    session["filename"] = new_filename
+    save_sessions(user_id, sessions)
+
+    return jsonify({"message": "Chat renamed successfully", "new_filename": new_filename})
+
+# ====== Fixed endpoint to load full chat history ======
+@app.route("/load_session_history", methods=["GET"])
+def load_session_history():
+    user_id = request.args.get("user_id")
+    session_id = request.args.get("session_id")
+
+    if not user_id or not session_id:
+        return jsonify({"error": "Missing user_id or session_id"}), 400
+
+    user_folder = get_user_folder(user_id)
+    sessions = load_sessions(user_id)
+    
+    session = next((s for s in sessions["sessions"] if s["session_id"] == session_id), None)
+    if not session:
+        return jsonify({"error": "Session not found"}), 404
+
+    chat_path = os.path.join(user_folder, session["filename"])
+
+    if not os.path.exists(chat_path):
+        return jsonify({"history": []})
+
+    history = []
+    with open(chat_path, "r", encoding="utf-8") as f:
+        content = f.read().strip()
+
+    # Split by the separator line
+    raw_turns = content.split("-" * 40)
+    
+    for turn in raw_turns:
+        turn = turn.strip()
+        if not turn:
+            continue
+        
+        # Split the turn into lines
+        lines = turn.split('\n')
+        user_text = ""
+        assistant_text = ""
+        current_section = None
+        
+        for line in lines:
+            if line.startswith("User: "):
+                current_section = "user"
+                user_text = line[6:].strip()  # Remove "User: "
+            elif line.startswith("Assistant: "):
+                current_section = "assistant"
+                assistant_text = line[11:].strip()  # Remove "Assistant: "
+            elif current_section == "user":
+                user_text += "\n" + line
+            elif current_section == "assistant":
+                assistant_text += "\n" + line
+        
+        if user_text and assistant_text:
+            history.append({
+                "user": user_text.strip(),
+                "assistant": assistant_text.strip()
+            })
+
+    return jsonify({"history": history})
+
+# ====== Keep the old endpoint for backward compatibility ======
+@app.route("/load_chat", methods=["GET"])
+def load_chat():
+    user_id = request.args.get("user_id")
+    filename = request.args.get("filename")
+
+    if not user_id or not filename:
+        return jsonify({"error": "Missing user_id or filename"}), 400
+
+    user_folder = get_user_folder(user_id)
+    chat_path = os.path.join(user_folder, filename)
+
+    if not os.path.exists(chat_path):
+        return jsonify({"turns": []})
+
+    turns = []
+    with open(chat_path, "r", encoding="utf-8") as f:
+        content = f.read().strip()
+
+    raw_turns = content.split("-" * 40)
+    for turn in raw_turns:
+        turn = turn.strip()
+        if not turn:
+            continue
+        user_match = re.search(r"User:\s*(.*)", turn)
+        assistant_match = re.search(r"Assistant:\s*(.*)", turn)
+        if user_match and assistant_match:
+            turns.append({
+                "user": user_match.group(1).strip(),
+                "assistant": assistant_match.group(1).strip()
+            })
+
+    return jsonify({"turns": turns})
+
+# ====== Run Flask ======
 if __name__ == "__main__":
     app.run(port=5000, debug=True, use_reloader=False)

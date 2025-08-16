@@ -1,0 +1,3 @@
+User: hi
+Assistant: Hello! I'm here to help explain concepts in a clear and factual manner. How can I assist you today?
+----------------------------------------

@@ -1,0 +1,6 @@
+User: Hi how are you
+Assistant: Hello! I'm here to help explain concepts in an easy-to-understand manner. As a teaching assistant, my goal is to provide precise and factual information. How can I assist you today?
+----------------------------------------
+User: What is
+Assistant: I'm glad you're here to learn about computer concepts! You were about to ask "What is" something, but it looks like the question got cut off. Could you please be more specific with your question? What are you trying to understand or know about the term "What is"? Is it related to RAM, 3D printing, processors, or something else entirely?
+----------------------------------------

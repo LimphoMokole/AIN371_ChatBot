@@ -1,12 +1,14 @@
-flask
-langchain
-langchain-ollama
-langchain-chroma
-langchain-community
-pandas
-pypdf
-docx2txt
-flask-cors
+flask>=2.3.2
+flask-cors>=3.1.13
+langchain>=0.1.228
+langchain-ollama>=0.0.7
+langchain-chroma>=0.0.38
+langchain-community>=0.0.69
+pandas>=2.1.0
+pypdf>=3.10.3
+docx2txt>=0.8
+requests>=2.31.0
+uuid>=1.30
 
 
 # deactivate
