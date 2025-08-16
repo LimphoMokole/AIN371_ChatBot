@@ -114,6 +114,24 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.response-controls button:hover {
+    background: #d0d0d2;
+    transform: scale(1.1);
+}
+
+/* Voice button specific styles */
+.vocal-reader-btn.speaking {
+    background: #ff6b6b !important;
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(255, 107, 107, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
 }
 
 /* --- User Query Bubble --- */
@@ -157,6 +175,44 @@ body {
     font-size: 1.5em;
     margin-left: 10px;
     cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.chat-input-area button:hover {
+    transform: scale(1.1);
+}
+
+/* Microphone button styles */
+.mic-icon {
+    position: relative;
+    padding: 8px;
+    border-radius: 50%;
+    background-color: #f0f2f5;
+}
+
+.mic-icon:hover {
+    background-color: #e0e2e5;
+}
+
+.mic-icon.recording {
+    background-color: #ff4444 !important;
+    color: white;
+    animation: recording-pulse 1s infinite;
+}
+
+@keyframes recording-pulse {
+    0% { 
+        box-shadow: 0 0 0 0 rgba(255, 68, 68, 0.7);
+        transform: scale(1);
+    }
+    70% { 
+        box-shadow: 0 0 0 15px rgba(255, 68, 68, 0);
+        transform: scale(1.05);
+    }
+    100% { 
+        box-shadow: 0 0 0 0 rgba(255, 68, 68, 0);
+        transform: scale(1);
+    }
 }
 
 .theme-toggle-btn {
@@ -242,6 +298,24 @@ body.dark-mode .theme-dropdown button:hover {
     background-color: #444;
 }
 
+body.dark-mode .response-controls button {
+    background: #444;
+    color: #e0e0e0;
+}
+
+body.dark-mode .response-controls button:hover {
+    background: #555;
+}
+
+body.dark-mode .mic-icon {
+    background-color: #333;
+    color: #e0e0e0;
+}
+
+body.dark-mode .mic-icon:hover {
+    background-color: #444;
+}
+
 /* --- Scroll-to-bottom button --- */
 .scroll-to-bottom-btn {
     position: absolute;
@@ -288,10 +362,12 @@ body.dark-mode .scroll-to-bottom-btn {
     cursor: pointer;
     margin-left: 10px;
     vertical-align: middle;
+    transition: all 0.2s ease;
 }
 
 #start-new-chat-btn:hover {
     background-color: #45a049;
+    transform: scale(1.1);
 }
 
 .sidebar-header {
@@ -311,4 +387,92 @@ body.dark-mode .scroll-to-bottom-btn {
     border: none;
     cursor: pointer;
     font-size: 1em;
+    transition: all 0.2s ease;
+}
+
+.rename-btn:hover {
+    transform: scale(1.2);
+}
+
+/* Voice status indicator */
+.voice-status {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background-color: #4caf50;
+    color: white;
+    padding: 10px 15px;
+    border-radius: 20px;
+    font-size: 14px;
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    gap: 8px;
+}
+
+.voice-status.active {
+    display: flex;
+}
+
+.voice-status.recording {
+    background-color: #ff4444;
+}
+
+.voice-status.speaking {
+    background-color: #2196F3;
+}
+
+/* Accessibility improvements */
+.mic-icon:focus,
+.vocal-reader-btn:focus,
+.copy-text-btn:focus {
+    outline: 2px solid #007bff;
+    outline-offset: 2px;
+}
+
+/* Loading animation for voice processing */
+.processing {
+    position: relative;
+}
+
+.processing::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border: 2px solid #007bff;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Responsive design for voice controls */
+@media (max-width: 768px) {
+    .response-controls {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .response-controls button {
+        font-size: 0.9em;
+        padding: 6px;
+    }
+    
+    .chat-input-area button {
+        font-size: 1.3em;
+        margin-left: 8px;
+    }
+    
+    .voice-status {
+        top: 10px;
+        right: 10px;
+        font-size: 12px;
+        padding: 8px 12px;
+    }
 }

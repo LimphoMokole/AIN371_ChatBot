@@ -1,11 +1,204 @@
 document.addEventListener('DOMContentLoaded', () => {
     const chatInput = document.querySelector('.chat-input');
     const sendButton = document.querySelector('.send-btn');
+    const micButton = document.querySelector('.mic-icon');
     const chatWindow = document.querySelector('.chat-window');
     const sidebar = document.querySelector('.sidebar-chat');
+    const voiceStatus = document.getElementById('voice-status');
     const API_BASE = 'http://127.0.0.1:5000';
     const USER_ID = 'test_user';
     let SESSION_ID = null;
+
+    // Speech Recognition Setup
+    let recognition = null;
+    let isRecording = false;
+    let speechSynthesis = window.speechSynthesis;
+    let currentUtterance = null;
+
+    // Voice status management
+    function showVoiceStatus(type, message) {
+        const statusIcon = voiceStatus.querySelector('.status-icon');
+        const statusText = voiceStatus.querySelector('.status-text');
+        
+        voiceStatus.className = 'voice-status active';
+        
+        switch(type) {
+            case 'listening':
+                voiceStatus.classList.add('recording');
+                statusIcon.textContent = '🔴';
+                statusText.textContent = message || 'Listening...';
+                break;
+            case 'processing':
+                voiceStatus.classList.add('processing');
+                statusIcon.textContent = '⚡';
+                statusText.textContent = message || 'Processing...';
+                break;
+            case 'speaking':
+                voiceStatus.classList.add('speaking');
+                statusIcon.textContent = '🔊';
+                statusText.textContent = message || 'Speaking...';
+                break;
+            case 'error':
+                voiceStatus.style.backgroundColor = '#ff4444';
+                statusIcon.textContent = '❌';
+                statusText.textContent = message || 'Error occurred';
+                setTimeout(hideVoiceStatus, 3000);
+                break;
+        }
+    }
+
+    function hideVoiceStatus() {
+        voiceStatus.className = 'voice-status';
+    }
+
+    // Initialize Speech Recognition
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+        
+        recognition.onstart = () => {
+            isRecording = true;
+            micButton.classList.add('recording');
+            micButton.innerHTML = '🔴';
+            showVoiceStatus('listening');
+            console.log('Speech recognition started');
+        };
+        
+        recognition.onend = () => {
+            isRecording = false;
+            micButton.classList.remove('recording');
+            micButton.innerHTML = '🎤';
+            hideVoiceStatus();
+            console.log('Speech recognition ended');
+        };
+        
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            const confidence = event.results[0][0].confidence;
+            
+            chatInput.value = transcript;
+            showVoiceStatus('processing', `Heard: "${transcript}"`);
+            
+            console.log('Transcript:', transcript, 'Confidence:', confidence);
+            
+            // Auto-send after a short delay
+            setTimeout(() => {
+                hideVoiceStatus();
+                if (chatInput.value.trim()) {
+                    sendMessage();
+                }
+            }, 1000);
+        };
+        
+        recognition.onerror = (event) => {
+            console.error('Speech recognition error:', event.error);
+            isRecording = false;
+            micButton.classList.remove('recording');
+            micButton.innerHTML = '🎤';
+            
+            let errorMessage = '';
+            switch(event.error) {
+                case 'no-speech':
+                    errorMessage = 'No speech detected';
+                    break;
+                case 'network':
+                    errorMessage = 'Network error occurred';
+                    break;
+                case 'not-allowed':
+                    errorMessage = 'Microphone access denied';
+                    break;
+                case 'audio-capture':
+                    errorMessage = 'No microphone found';
+                    break;
+                default:
+                    errorMessage = `Recognition error: ${event.error}`;
+            }
+            
+            showVoiceStatus('error', errorMessage);
+        };
+    } else {
+        // Fallback for unsupported browsers
+        console.warn('Speech recognition not supported');
+        micButton.style.opacity = '0.5';
+        micButton.title = 'Speech recognition not supported in this browser';
+    }
+
+    // Microphone button event listener
+    micButton.addEventListener('click', () => {
+        if (!recognition) {
+            alert('Speech recognition is not supported in your browser. Please use Chrome or Edge for the best experience.');
+            return;
+        }
+
+        if (isRecording) {
+            recognition.stop();
+        } else {
+            try {
+                recognition.start();
+            } catch (error) {
+                console.error('Error starting recognition:', error);
+                showVoiceStatus('error', 'Failed to start voice recognition');
+            }
+        }
+    });
+
+    // Text-to-Speech function
+    function speakText(text, button) {
+        // Stop any currently playing speech
+        if (currentUtterance) {
+            speechSynthesis.cancel();
+        }
+
+        // Create new utterance
+        currentUtterance = new SpeechSynthesisUtterance(text);
+        
+        // Configure speech settings
+        currentUtterance.rate = 0.9;
+        currentUtterance.pitch = 1;
+        currentUtterance.volume = 0.8;
+
+        // Try to use a more natural voice
+        const voices = speechSynthesis.getVoices();
+        const preferredVoice = voices.find(voice => 
+            voice.lang.includes('en') && 
+            (voice.name.includes('Google') || voice.name.includes('Microsoft') || voice.name.includes('Natural'))
+        ) || voices.find(voice => voice.lang.includes('en')) || voices[0];
+        
+        if (preferredVoice) {
+            currentUtterance.voice = preferredVoice;
+        }
+
+        // Update button state
+        button.innerHTML = '⏸️';
+        button.title = 'Stop speaking';
+
+        currentUtterance.onstart = () => {
+            button.classList.add('speaking');
+            showVoiceStatus('speaking', 'Reading response...');
+        };
+
+        currentUtterance.onend = () => {
+            button.innerHTML = '🎙️';
+            button.title = 'Read aloud';
+            button.classList.remove('speaking');
+            currentUtterance = null;
+            hideVoiceStatus();
+        };
+
+        currentUtterance.onerror = (event) => {
+            console.error('Speech synthesis error:', event.error);
+            button.innerHTML = '🎙️';
+            button.classList.remove('speaking');
+            currentUtterance = null;
+            showVoiceStatus('error', 'Speech playback failed');
+        };
+
+        // Start speaking
+        speechSynthesis.speak(currentUtterance);
+    }
 
     // Theme functionality
     const themeToggleBtn = document.querySelector('.theme-toggle-btn');
@@ -59,19 +252,55 @@ document.addEventListener('DOMContentLoaded', () => {
             const vocalBtn = document.createElement('button');
             vocalBtn.classList.add('vocal-reader-btn');
             vocalBtn.innerHTML = '🎙️';
+            vocalBtn.title = 'Read aloud';
 
             const copyBtn = document.createElement('button');
             copyBtn.classList.add('copy-text-btn');
             copyBtn.innerHTML = '📄';
+            copyBtn.title = 'Copy text';
 
             controls.appendChild(vocalBtn);
             controls.appendChild(copyBtn);
             bubbleContainer.appendChild(bubbleText);
             bubbleContainer.appendChild(controls);
 
+            // Voice button event listener
+            vocalBtn.addEventListener('click', () => {
+                if (currentUtterance && speechSynthesis.speaking) {
+                    speechSynthesis.cancel();
+                    vocalBtn.innerHTML = '🎙️';
+                    vocalBtn.title = 'Read aloud';
+                    vocalBtn.classList.remove('speaking');
+                    hideVoiceStatus();
+                } else {
+                    // Strip HTML tags for speech synthesis
+                    const textToSpeak = message.replace(/<[^>]*>/g, '').replace(/\n+/g, ' ').trim();
+                    speakText(textToSpeak, vocalBtn);
+                }
+            });
+
             copyBtn.addEventListener('click', () => {
-                navigator.clipboard.writeText(message);
-                alert('Text copied!');
+                // Strip HTML tags for clipboard
+                const textToCopy = message.replace(/<[^>]*>/g, '');
+                navigator.clipboard.writeText(textToCopy).then(() => {
+                    copyBtn.innerHTML = '✅';
+                    setTimeout(() => {
+                        copyBtn.innerHTML = '📄';
+                    }, 2000);
+                }).catch(() => {
+                    // Fallback for older browsers
+                    const textarea = document.createElement('textarea');
+                    textarea.value = textToCopy;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    
+                    copyBtn.innerHTML = '✅';
+                    setTimeout(() => {
+                        copyBtn.innerHTML = '📄';
+                    }, 2000);
+                });
             });
         }
 
@@ -130,7 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateNewChatButtonVisibility() {
         const newChatBtn = document.getElementById('start-new-chat-btn');
         if (newChatBtn) {
-            newChatBtn.style.display = chatWindow.children.length > 0 ? 'block' : 'none';
+            newChatBtn.style.display = chatWindow.children.length > 1 ? 'block' : 'none'; // >1 because scroll button is always there
         }
     }
 
@@ -186,7 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Resume a session and load full chat history
     async function resumeSession(sessionId) {
         SESSION_ID = sessionId;
-        chatWindow.innerHTML = '';
+        chatWindow.innerHTML = '<button class="scroll-to-bottom-btn">⬇️</button>'; // Keep scroll button
 
         try {
             const res = await fetch(`${API_BASE}/load_session_history?user_id=${USER_ID}&session_id=${SESSION_ID}`);
@@ -223,9 +452,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // Start a new chat
     function startNewChat() {
         SESSION_ID = null;
-        chatWindow.innerHTML = '';
+        chatWindow.innerHTML = '<button class="scroll-to-bottom-btn">⬇️</button>'; // Keep scroll button
         updateNewChatButtonVisibility();
         chatInput.focus();
+        
+        // Stop any ongoing speech
+        if (speechSynthesis.speaking) {
+            speechSynthesis.cancel();
+        }
+        hideVoiceStatus();
     }
 
     async function sendMessage() {
@@ -234,6 +469,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         addChatBubble(message, true);
         chatInput.value = '';
+
+        // Show loading indicator
+        const loadingBubble = document.createElement('div');
+        loadingBubble.className = 'llm-response-block';
+        loadingBubble.innerHTML = '<div class="chat-bubble-responses">Thinking...</div>';
+        chatWindow.appendChild(loadingBubble);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
 
         try {
             const body = { user_id: USER_ID, question: message };
@@ -247,6 +489,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const data = await response.json();
 
+            // Remove loading bubble
+            chatWindow.removeChild(loadingBubble);
+
             if (response.ok) {
                 SESSION_ID = data.session_id;
                 addChatBubble(data.response, false);
@@ -256,6 +501,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (error) {
             console.error('API call failed:', error);
+            // Remove loading bubble on error
+            if (loadingBubble.parentNode) {
+                chatWindow.removeChild(loadingBubble);
+            }
             addChatBubble('Sorry, something went wrong.', false);
         }
     }
@@ -273,6 +522,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
     scrollToBottomBtn.addEventListener('click', () => {
         chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: 'smooth' });
+    });
+
+    // Stop speech when starting new actions
+    chatInput.addEventListener('focus', () => {
+        if (speechSynthesis.speaking) {
+            speechSynthesis.cancel();
+            hideVoiceStatus();
+        }
+    });
+
+    // Load voices when available
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = () => {
+            console.log('Available voices:', speechSynthesis.getVoices().length);
+        };
+    }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+        // Ctrl/Cmd + M to toggle microphone
+        if ((e.ctrlKey || e.metaKey) && e.key === 'm') {
+            e.preventDefault();
+            if (micButton && !micButton.disabled) {
+                micButton.click();
+            }
+        }
+        
+        // Escape to stop speech
+        if (e.key === 'Escape') {
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                hideVoiceStatus();
+            }
+            if (isRecording) {
+                recognition.stop();
+            }
+        }
     });
 
     // Load initial session list

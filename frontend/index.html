@@ -3,10 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat UI Layout</title>
+    <title>Voice-Enabled Chat UI</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- Voice status indicator -->
+    <div id="voice-status" class="voice-status">
+        <span class="status-icon">🎤</span>
+        <span class="status-text">Listening...</span>
+    </div>
+
     <div class="container">
         <aside class="sidebar-chat">
             <h3 class="sidebar-header">
@@ -33,9 +39,9 @@
             <section class="query-section">
             </section>
             <footer class="chat-input-area">
-                <input type="text" class="chat-input" placeholder="Chat input">
-                <button class="mic-icon">🎤</button>
-                <button class="send-btn">➡️</button>
+                <input type="text" class="chat-input" placeholder="Type your message or click the mic to speak...">
+                <button class="mic-icon" title="Click to start voice input">🎤</button>
+                <button class="send-btn" title="Send message">➡️</button>
             </footer>
         </main>
     </div>

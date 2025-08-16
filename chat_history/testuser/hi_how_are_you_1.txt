@@ -1,0 +1,7 @@
+User: hi how are you
+Assistant: Hello! I'm here to help you understand concepts in Computer Architecture. I'm a teaching assistant, and I'll provide clear and factual explanations.
+
+As for my current state, I'm functioning properly, ready to assist you with any questions or topics related to Computer Architecture.
+
+What would you like to know or discuss?
+----------------------------------------
