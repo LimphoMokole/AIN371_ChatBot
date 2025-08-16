@@ -16,3 +16,11 @@ uuid>=1.30
 # python -m venv venv
 # .\venv\Scripts\activate
 # pip install -r requirements.txt
+
+
+# will need to run this to enable voice on our webpage
+#  "C:\Program Files\Google\Chrome\Application\chrome.exe" --unsafely-treat-insecure-origin-as-secure="http://192.168.1.100:5000" --user-data-dir="C:/ChromeDevSession"
+# then run
+# python .\main.py
+# Then go to
+# http://127.0.0.1:5000

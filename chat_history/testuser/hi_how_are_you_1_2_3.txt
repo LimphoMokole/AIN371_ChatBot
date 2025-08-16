@@ -1,0 +1,3 @@
+User: hi how are you
+Assistant: Hello! I'm doing well, thank you for asking. How can I assist you today? Do you have a specific question or topic you'd like to discuss related to Computer Architecture or our course materials?
+----------------------------------------
