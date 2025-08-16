@@ -124,6 +124,32 @@ def serve_index():
     except FileNotFoundError:
         return f"index.html not found. Current working directory: {os.getcwd()}", 404
 
+@app.route("/delete_chat", methods=["POST"])
+def delete_chat():
+    data = request.get_json()
+    user_id = data.get("user_id")
+    session_id = data.get("session_id")
+
+    if not all([user_id, session_id]):
+        return jsonify({"error": "user_id and session_id are required"}), 400
+
+    user_folder = get_user_folder(user_id)
+    sessions = load_sessions(user_id)
+    session = next((s for s in sessions["sessions"] if s["session_id"] == session_id), None)
+    
+    if not session:
+        return jsonify({"error": "Session not found"}), 404
+
+    chat_path = os.path.join(user_folder, session["filename"])
+    if os.path.exists(chat_path):
+        os.remove(chat_path)
+
+    sessions["sessions"] = [s for s in sessions["sessions"] if s["session_id"] != session_id]
+    save_sessions(user_id, sessions)
+
+    return jsonify({"message": "Chat deleted successfully"})
+
+
 @app.route('/<path:filename>')
 def serve_static_files(filename):
     """Serve static files (CSS, JS, images)"""

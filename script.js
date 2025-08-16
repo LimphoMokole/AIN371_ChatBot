@@ -392,57 +392,156 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Load sessions from backend
-    async function loadSessions() {
-        sidebar.innerHTML = '<h3 class="sidebar-header">Chats <button id="start-new-chat-btn" style="display:none">+</button></h3>';
-        try {
-            const res = await fetch(`${API_BASE}/list_sessions?user_id=${USER_ID}`);
-            if (!res.ok) {
-                throw new Error(`HTTP ${res.status}`);
-            }
-            const data = await res.json();
+    // Replace your existing loadSessions function with this fixed version
+async function loadSessions() {
+    sidebar.innerHTML = '<h3 class="sidebar-header">Chats <button id="start-new-chat-btn" style="display:none">+</button></h3>';
+    
+    // Create the chat list container
+    const chatList = document.createElement('ul');
+    chatList.id = 'chat-list';
+    
+    try {
+        const res = await fetch(`${API_BASE}/list_sessions?user_id=${USER_ID}`);
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
 
-            if (!data.sessions || data.sessions.length === 0) {
-                sidebar.innerHTML += '<p>No saved chats</p>';
-            } else {
-                data.sessions.forEach(sess => {
-                    const btn = document.createElement('button');
-                    btn.textContent = sess.filename.replace('.txt', '');
-                    btn.classList.add('session-btn');
-                    btn.addEventListener('click', () => resumeSession(sess.session_id));
+        if (!data.sessions || data.sessions.length === 0) {
+            const noChatsMessage = document.createElement('p');
+            noChatsMessage.textContent = 'No saved chats';
+            sidebar.appendChild(noChatsMessage);
+        } else {
+            data.sessions.forEach(sess => {
+                // Create the main session entry
+                const sessionEntry = document.createElement('li');
+                sessionEntry.classList.add('session-entry');
+                sessionEntry.setAttribute('data-chat-id', sess.session_id);
 
-                    const renameBtn = document.createElement('button');
-                    renameBtn.textContent = '✏️';
-                    renameBtn.classList.add('rename-btn');
-                    renameBtn.addEventListener('click', async (e) => {
-                        e.stopPropagation();
-                        const newName = prompt("Enter new chat name:");
-                        if (newName) {
-                            await renameSession(sess.session_id, newName);
-                            loadSessions();
+                // Create chat name span
+                const chatName = document.createElement('span');
+                chatName.classList.add('chat-name');
+                chatName.textContent = sess.filename.replace('.txt', '');
+                
+                // Make the chat name clickable to resume session
+                chatName.style.cursor = 'pointer';
+                chatName.addEventListener('click', () => resumeSession(sess.session_id));
+
+                // Create chat options container
+                const chatOptions = document.createElement('div');
+                chatOptions.classList.add('chat-options');
+
+                // Create 3-dot menu button
+                const menuBtn = document.createElement('button');
+                menuBtn.classList.add('chat-menu-btn');
+                menuBtn.innerHTML = '⋮';
+                
+                // Create dropdown menu
+                const dropdown = document.createElement('ul');
+                dropdown.classList.add('chat-menu-dropdown');
+
+                // Create rename option
+                const renameOption = document.createElement('li');
+                renameOption.classList.add('rename-chat');
+                renameOption.textContent = 'Rename';
+                renameOption.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    const newName = prompt("Enter new chat name:");
+                    if (newName) {
+                        await renameSession(sess.session_id, newName);
+                        loadSessions();
+                    }
+                    // Close the dropdown
+                    sessionEntry.classList.remove('active');
+                });
+
+                // Create delete option
+                const deleteOption = document.createElement('li');
+                deleteOption.classList.add('delete-chat');
+                deleteOption.textContent = 'Delete Chat';
+                deleteOption.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    if (confirm('Are you sure you want to delete this chat?')) {
+                        await deleteSession(sess.session_id);
+                        loadSessions();
+                    }
+                    // Close the dropdown
+                    sessionEntry.classList.remove('active');
+                });
+
+                // Add menu button click handler
+                menuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    // Close all other dropdowns first
+                    document.querySelectorAll('.session-entry.active').forEach(entry => {
+                        if (entry !== sessionEntry) {
+                            entry.classList.remove('active');
                         }
                     });
-
-                    const wrapper = document.createElement('div');
-                    wrapper.classList.add('session-entry');
-                    wrapper.appendChild(btn);
-                    wrapper.appendChild(renameBtn);
-                    sidebar.appendChild(wrapper);
+                    // Toggle current dropdown
+                    sessionEntry.classList.toggle('active');
                 });
-            }
 
-            // Re-add event listener to new chat button after re-render
-            const newBtn = document.getElementById('start-new-chat-btn');
-            if (newBtn) {
-                newBtn.addEventListener('click', startNewChat);
-                // Update visibility based on current chat window content
-                updateNewChatButtonVisibility();
-            }
+                // Assemble the dropdown
+                dropdown.appendChild(renameOption);
+                dropdown.appendChild(deleteOption);
 
-        } catch (err) {
-            console.error('Failed to load sessions', err);
-            addChatBubble(`⚠️ Failed to load chat sessions. Server may be unavailable.`, false);
+                // Assemble chat options
+                chatOptions.appendChild(menuBtn);
+                chatOptions.appendChild(dropdown);
+
+                // Assemble session entry
+                sessionEntry.appendChild(chatName);
+                sessionEntry.appendChild(chatOptions);
+
+                // Add to chat list
+                chatList.appendChild(sessionEntry);
+            });
+
+            // Add the chat list to sidebar
+            sidebar.appendChild(chatList);
         }
+
+        // Re-add event listener to new chat button after re-render
+        const newBtn = document.getElementById('start-new-chat-btn');
+        if (newBtn) {
+            newBtn.addEventListener('click', startNewChat);
+            // Update visibility based on current chat window content
+            updateNewChatButtonVisibility();
+        }
+
+    } catch (err) {
+        console.error('Failed to load sessions', err);
+        addChatBubble(`⚠️ Failed to load chat sessions. Server may be unavailable.`, false);
     }
+}
+
+// Add this new function to handle delete functionality
+async function deleteSession(sessionId) {
+    try {
+        const res = await fetch(`${API_BASE}/delete_chat`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: USER_ID, session_id: sessionId })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            alert('Error: ' + data.error);
+        }
+    } catch (err) {
+        console.error('Delete failed', err);
+        alert('Failed to delete chat');
+    }
+}
+
+// Add this event listener to close dropdowns when clicking outside
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.chat-options')) {
+        document.querySelectorAll('.session-entry.active').forEach(entry => {
+            entry.classList.remove('active');
+        });
+    }
+});
 
     // Resume a session and load full chat history
     async function resumeSession(sessionId) {
@@ -605,3 +704,4 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
