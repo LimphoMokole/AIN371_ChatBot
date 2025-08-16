@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory, send_file
 from flask_cors import CORS
 from langchain_ollama.llms import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
@@ -10,6 +10,7 @@ import re
 import os
 import json
 import uuid
+import socket
 
 app = Flask(__name__)
 CORS(app)
@@ -19,6 +20,17 @@ CHAT_HISTORY_ROOT = "chat_history"
 os.makedirs(CHAT_HISTORY_ROOT, exist_ok=True)  # Ensure base folder exists
 
 # ====== Helper functions ======
+def get_local_ip():
+    """Get the local IP address of this machine"""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except:
+        return "127.0.0.1"
+
 def sanitize_filename(text, max_length=50):
     text = text.lower()
     text = re.sub(r'[^a-z0-9\s-]', '', text)
@@ -102,6 +114,25 @@ user_memories = defaultdict(lambda: ConversationBufferMemory(
 ))
 
 chat_files = {}
+
+# ====== Static file serving ======
+@app.route('/')
+def serve_index():
+    """Serve the main HTML file"""
+    try:
+        return send_file('index.html')
+    except FileNotFoundError:
+        return f"index.html not found. Current working directory: {os.getcwd()}", 404
+
+@app.route('/<path:filename>')
+def serve_static_files(filename):
+    """Serve static files (CSS, JS, images)"""
+    try:
+        if filename in ['styles.css', 'script.js'] or filename.endswith(('.png', '.jpg', '.jpeg', '.gif', '.ico')):
+            return send_file(filename)
+        return "File not found", 404
+    except FileNotFoundError:
+        return f"File {filename} not found. Current working directory: {os.getcwd()}", 404
 
 # ====== API Endpoints ======
 @app.route("/chat", methods=["POST"])
@@ -285,4 +316,15 @@ def load_chat():
 
 # ====== Run Flask ======
 if __name__ == "__main__":
-    app.run(port=5000, debug=True, use_reloader=False)
+    local_ip = get_local_ip()
+    print(f"\n{'='*50}")
+    print(f"🚀 Chatbot Server Starting...")
+    print(f"{'='*50}")
+    print(f"🏠 Local access: http://localhost:5000")
+    print(f"🌐 Network access: http://{local_ip}:5000")
+    print(f"{'='*50}")
+    print(f"💡 Frontend will be served directly from Flask")
+    print(f"   Access your chat interface at: http://{local_ip}:5000")
+    print(f"{'='*50}\n")
+    
+    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)

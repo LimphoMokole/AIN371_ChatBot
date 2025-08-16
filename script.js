@@ -5,9 +5,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatWindow = document.querySelector('.chat-window');
     const sidebar = document.querySelector('.sidebar-chat');
     const voiceStatus = document.getElementById('voice-status');
-    const API_BASE = 'http://127.0.0.1:5000';
+    
+    // Dynamic API base - automatically detects if running locally or on network
+    const API_BASE = `http://${window.location.hostname}:5000`;
+    
     const USER_ID = 'test_user';
     let SESSION_ID = null;
+
+    // Display connection info
+    console.log(`🔗 Connecting to API at: ${API_BASE}`);
+    console.log(`🌐 Current host: ${window.location.hostname}`);
 
     // Speech Recognition Setup
     let recognition = null;
@@ -17,6 +24,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Voice status management
     function showVoiceStatus(type, message) {
+        if (!voiceStatus) return;
+        
         const statusIcon = voiceStatus.querySelector('.status-icon');
         const statusText = voiceStatus.querySelector('.status-text');
         
@@ -48,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function hideVoiceStatus() {
+        if (!voiceStatus) return;
         voiceStatus.className = 'voice-status';
     }
 
@@ -363,11 +373,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Test API connection
+    async function testConnection() {
+        try {
+            const response = await fetch(`${API_BASE}/list_sessions?user_id=${USER_ID}`);
+            if (response.ok) {
+                console.log('✅ Successfully connected to chatbot API');
+                return true;
+            } else {
+                console.error('❌ API connection failed:', response.status);
+                return false;
+            }
+        } catch (error) {
+            console.error('❌ Failed to connect to API:', error);
+            addChatBubble(`⚠️ Cannot connect to chatbot server at ${API_BASE}. Please make sure the server is running.`, false);
+            return false;
+        }
+    }
+
     // Load sessions from backend
     async function loadSessions() {
         sidebar.innerHTML = '<h3 class="sidebar-header">Chats <button id="start-new-chat-btn" style="display:none">+</button></h3>';
         try {
             const res = await fetch(`${API_BASE}/list_sessions?user_id=${USER_ID}`);
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
             const data = await res.json();
 
             if (!data.sessions || data.sessions.length === 0) {
@@ -409,6 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (err) {
             console.error('Failed to load sessions', err);
+            addChatBubble(`⚠️ Failed to load chat sessions. Server may be unavailable.`, false);
         }
     }
 
@@ -419,6 +451,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             const res = await fetch(`${API_BASE}/load_session_history?user_id=${USER_ID}&session_id=${SESSION_ID}`);
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
             const data = await res.json();
 
             if (data.history && data.history.length > 0) {
@@ -490,7 +525,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
 
             // Remove loading bubble
-            chatWindow.removeChild(loadingBubble);
+            if (loadingBubble.parentNode) {
+                chatWindow.removeChild(loadingBubble);
+            }
 
             if (response.ok) {
                 SESSION_ID = data.session_id;
@@ -505,7 +542,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (loadingBubble.parentNode) {
                 chatWindow.removeChild(loadingBubble);
             }
-            addChatBubble('Sorry, something went wrong.', false);
+            addChatBubble('❌ Failed to send message. Please check if the server is running.', false);
         }
     }
 
@@ -561,6 +598,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Load initial session list
-    loadSessions();
+    // Initialize - test connection and load sessions
+    testConnection().then(connected => {
+        if (connected) {
+            loadSessions();
+        }
+    });
 });
